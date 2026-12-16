@@ -1,134 +1,135 @@
-# 🌊 Ocean Swarm Evolution (海洋蜂群·进化版)
+# 🌊 Ocean Swarm Evolution
 
-> 基于海洋垃圾分类竞技的增强版游戏系统，新增道具系统、关卡模式、手势控制等创新功能
+> An enhanced ocean trash-sorting competitive game system with power-ups, level progression, gesture control, and more.
 
-基于原项目 [ocean-clean-swarm](https://github.com/LiWeny16/ocean-clean-swarm)（地瓜DDC黑客松三等奖作品）进行二次开发，在保留原有核心玩法的基础上，全面增强游戏性与交互体验。
-
----
-
-## ✨ 核心特性
-
-| 类别 | 特性 | 说明 |
-|------|------|------|
-| 🎮 | **5种游戏模式** | 经典/计时挑战/无尽/生存/2v2组队 |
-| 🏆 | **5个关卡系统** | 入门海湾→蓝色循环→迷宫群岛→双漩风暴→深海巨兽 |
-| ⚡ | **5种道具** | 加速/护盾/磁铁/减速光环/时间冻结 |
-| 👋 | **手势控制** | MediaPipe 手势识别操控小车 |
-| 🎤 | **语音控制** | Web Speech API 中文语音指令 |
-| 🎯 | **SORT目标跟踪** | 卡尔曼滤波 + 匈牙利算法 |
-| 🌊 | **动态障碍物** | 漂浮垃圾岛、移动漩涡、洋流带 |
-| 📊 | **检测噪声模拟** | 真实的视觉检测效果模拟 |
-| ✨ | **大屏粒子特效** | 得分动画、时间警告、平滑插值 |
-| 📱 | **网页玩家端** | 虚拟摇杆 + 道具栏 + 快捷聊天 |
+A fork of [ocean-clean-swarm](https://github.com/LiWeny16/ocean-clean-swarm) — the 3rd-prize winner of the DDC Hackathon. We've retained the core gameplay and added extensive improvements to both playability and interaction.
 
 ---
 
-## 🏗️ 系统架构
+## ✨ Key Features
 
-### 整体架构
+| Category | Feature | Description |
+|----------|---------|-------------|
+| 🎮 | **5 Game Modes** | Classic / Timed Challenge / Endless / Survival / 2v2 Team |
+| 🏆 | **5 Level System** | Beginner Bay → Blue Cycle → Maze Islands → Double Vortex → Deep Sea Giant |
+| ⚡ | **5 Power-ups** | Speed Boost / Shield / Magnet / Slow Aura / Time Freeze |
+| 👋 | **Gesture Control** | MediaPipe hand tracking for car control |
+| 🎤 | **Voice Control** | Web Speech API voice commands |
+| 🎯 | **SORT Tracking** | Kalman filter + Hungarian algorithm |
+| 🌊 | **Dynamic Obstacles** | Floating trash islands, moving vortexes, ocean currents |
+| 📊 | **Detection Noise Sim** | Realistic vision detection simulation |
+| ✨ | **Dashboard Effects** | Score animations, time warnings, smooth interpolation |
+| 📱 | **Web Player Client** | Virtual joystick + power-up inventory + quick chat |
+
+---
+
+## 🏗️ Architecture
+
+### System Overview
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                      客户端层 (Client)                       │
+│                        Client Layer                          │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐    │
-│  │ 网页玩家 │  │ 大屏裁判 │  │ Android  │  │  管理后台 │    │
+│  │Web Player│  │ Dashboard │  │ Android  │  │  Monitor │    │
 │  │  /play   │  │ /dashboard│ │   App    │  │ /monitor │    │
 │  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘    │
 └───────┼──────────────┼──────────────┼──────────────┼────────┘
         │   WebSocket  │   WebSocket  │   WebSocket  │
 ┌───────┴──────────────┴──────────────┴──────────────┴────────┐
-│                      Hub 层 (WebSocket)                       │
+│                        Hub Layer                              │
 │  ┌──────────────────────────────────────────────────────┐   │
 │  │                  HubWsServer (:8765)                  │   │
-│  │  车队管理 / 机械臂桥接 / 机器狗桥接 / 状态广播        │   │
+│  │  Fleet Manager / Arm Bridge / Dog Bridge / Broadcast  │   │
 │  └───────────────────────┬──────────────────────────────┘   │
 └──────────────────────────┼──────────────────────────────────┘
                            │
 ┌──────────────────────────┴──────────────────────────────────┐
-│                      游戏引擎层 (Game)                       │
+│                      Game Engine Layer                       │
 │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐       │
-│  │  引擎核心 │ │ 道具系统 │ │ 关卡系统 │ │ 动态障碍 │       │
-│  │  engine  │ │ powerups │ │  levels  │ │  dynamic │       │
+│  │  Engine  │ │ Powerups │ │  Levels  │ │  Dynamic │       │
+│  │  core    │ │ system   │ │ system   │ │ obstacles│       │
 │  └────┬─────┘ └──────────┘ └──────────┘ └──────────┘       │
 └───────┼─────────────────────────────────────────────────────┘
         │
 ┌───────┴─────────────────────────────────────────────────────┐
-│                      视觉层 (Vision)                         │
+│                       Vision Layer                           │
 │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐       │
-│  │  相机采集 │ │ 标记跟踪 │ │ SORT跟踪 │ │ 场地检测 │       │
-│  │  camera  │ │ marker   │ │ tracker  │ │ detector │       │
+│  │  Camera  │ │  Marker  │ │  SORT    │ │  Field   │       │
+│  │  capture │ │ tracker  │ │ tracker  │ │ detector │       │
 │  └──────────┘ └──────────┘ └──────────┘ └──────────┘       │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-### 核心模块说明
+### Core Modules
 
-| 模块 | 路径 | 职责 |
-|------|------|------|
-| **game** | `src/ose/game/` | 游戏核心逻辑，包含引擎、道具、关卡、动态障碍物、AI机器人 |
-| **hub** | `src/ose/hub/` | WebSocket 服务器，车队管理、机械臂/机器狗桥接、客户端通信 |
-| **vision** | `src/ose/vision/` | 视觉处理，相机采集、ArUco标记跟踪、SORT多目标跟踪、场地检测 |
-| **web** | `src/ose/web/` | HTTP 服务器，大屏裁判端、网页玩家端、监控管理后台 |
+| Module | Path | Responsibility |
+|--------|------|----------------|
+| **game** | `src/ose/game/` | Core game logic: engine, power-ups, levels, dynamic obstacles, AI bots |
+| **hub** | `src/ose/hub/` | WebSocket server, fleet management, arm/dog bridges, client communication |
+| **vision** | `src/ose/vision/` | Vision processing: camera capture, ArUco tracking, SORT multi-object tracking, field detection |
+| **web** | `src/ose/web/` | HTTP server: dashboard, web player, monitor/admin panel |
 
-### 技术栈
+### Tech Stack
 
-- **后端**: Python 3.10+ / asyncio / WebSocket / Pydantic / PyYAML
-- **视觉**: OpenCV / ArUco / SORT (卡尔曼滤波 + 匈牙利算法)
-- **前端**: 原生 HTML5 / CSS3 / JavaScript (无框架依赖)
-- **手势识别**: MediaPipe Hands (浏览器端 CDN 加载)
-- **语音识别**: Web Speech API (浏览器端)
-- **包管理**: uv
-- **测试**: pytest + pytest-asyncio
+- **Backend**: Python 3.10+ / asyncio / WebSocket / Pydantic / PyYAML
+- **Vision**: OpenCV / ArUco / SORT (Kalman filter + Hungarian algorithm)
+- **Frontend**: Native HTML5 / CSS3 / JavaScript (no framework dependencies)
+- **Gesture Recognition**: MediaPipe Hands (browser-side CDN)
+- **Speech Recognition**: Web Speech API (browser-side)
+- **Package Management**: uv
+- **Testing**: pytest + pytest-asyncio
 
 ---
 
-## 🚀 快速开始
+## 🚀 Quick Start
 
-### 1. 环境要求
+### 1. Requirements
 
 - Python 3.10 ~ 3.12
-- uv (推荐) 或 pip
-- 可选：摄像头（用于视觉跟踪和手势控制）
-- 可选：麦克风（用于语音控制）
+- uv (recommended) or pip
+- Optional: camera (for vision tracking and gesture control)
+- Optional: microphone (for voice control)
 
-### 2. 安装依赖
+### 2. Installation
 
 ```bash
-# 克隆项目
+# Clone the repository
+git clone https://github.com/your-username/ocean-swarm-evolution.git
 cd ocean-swarm-evolution
 
-# 使用 uv 安装（推荐）
+# Install with uv (recommended)
 uv sync
 
-# 或使用 pip
+# Or with pip
 pip install -e .
 ```
 
-### 3. 运行 Mock 版本（无需硬件）
+### 3. Run Mock Mode (no hardware needed)
 
-Mock 模式下，所有车辆和视觉都是模拟的，可以直接体验完整游戏功能。
+In Mock mode, all vehicles and vision are simulated, so you can experience the full game without any physical hardware.
 
 ```bash
-# 使用 uv 运行
+# Run with uv
 uv run ose-server --config config/arena.mock.local.yaml --camera mock
 
-# 或使用 Python 直接运行
+# Or run directly with Python
 python -m ose.main --config config/arena.mock.local.yaml --camera mock
 ```
 
-### 4. 访问页面
+### 4. Access the Web UI
 
-启动服务后，通过以下地址访问：
+After starting the server, open these URLs in your browser:
 
-| 页面 | 地址 | 说明 |
-|------|------|------|
-| 大屏裁判端 | `http://localhost:8080/dashboard` | 游戏主界面，显示场地、得分、计时 |
-| 网页玩家端 | `http://localhost:8080/play` | 手机/电脑遥控界面，虚拟摇杆+道具 |
-| 监控管理后台 | `http://localhost:8080/monitor` | 系统状态、配置管理、调试工具 |
+| Page | URL | Description |
+|------|-----|-------------|
+| Dashboard | `http://localhost:8080/dashboard` | Main game view — field, scores, timer |
+| Web Player | `http://localhost:8080/play` | Mobile/desktop controller — virtual joystick + power-ups |
+| Admin Monitor | `http://localhost:8080/monitor` | System status, config management, debug tools |
 
-### 5. 管理员 PIN 设置
+### 5. Admin PIN Setup
 
-管理后台需要管理员权限，通过环境变量设置 PIN：
+The admin panel requires authentication. Set the PIN via environment variable:
 
 ```bash
 export OCEAN_ADMIN_PIN="your-secret-pin"
@@ -136,215 +137,215 @@ export OCEAN_ADMIN_PIN="your-secret-pin"
 
 ---
 
-## 🎮 游戏模式说明
+## 🎮 Game Modes
 
-### 经典模式 (Classic)
-标准的海洋垃圾分类竞技模式。在规定时间内，玩家操控小车收集漂浮垃圾并送入对应分类区获得分数。支持多人和 AI 同场竞技。
+### Classic Mode
+Standard ocean trash-sorting competition. Players control cars to collect floating trash and push it into the correct sorting zone for points. Supports both human players and AI bots.
 
-### 计时挑战 (Timed Challenge)
-更短的时间限制，更紧凑的节奏。考验玩家的快速反应和策略规划能力，初始垃圾更多，补充更频繁。
+### Timed Challenge
+Shorter time limit, faster pace. Tests quick reflexes and strategic planning. More initial trash and more frequent refills.
 
-### 无尽模式 (Endless)
-没有时间限制，垃圾持续刷新。挑战你的最高分记录，适合练习操作技巧和刷分。
+### Endless Mode
+No time limit — trash keeps respawning. Challenge your high score record. Great for practicing skills and grinding points.
 
-### 生存模式 (Survival)
-随着时间推移，难度逐渐增加——更多的障碍物、更快的漩涡、更复杂的地形。坚持越久分数越高。
+### Survival Mode
+Difficulty increases over time — more obstacles, faster vortexes, more complex terrain. The longer you survive, the higher your score.
 
-### 2v2 组队 (Team 2v2)
-四人分成两队进行对抗。队友之间可以配合策略，共享道具效果，共同对抗另一支队伍。
-
----
-
-## 🏆 关卡系统说明
-
-| 关卡 | 难度 | 解锁条件 | 特点 |
-|------|------|----------|------|
-| **入门海湾** | 简单 | 默认解锁 | 2个岛屿，1个漩涡，6件初始垃圾，120秒，无道具。适合新手熟悉操作 |
-| **蓝色循环** | 中等 | 通过入门海湾 | 4个岛屿，1个漩涡，6件初始垃圾，100秒，开启道具系统。经典比赛场地 |
-| **迷宫群岛** | 困难 | 蓝色循环得分 ≥ 20 | 6个岛屿形成迷宫航道，1个漩涡，9件初始垃圾，120秒。考验走位 |
-| **双漩风暴** | 专家 | 迷宫群岛得分 ≥ 30 | 4个岛屿，**2个漩涡**的危险海域，9件初始垃圾，100秒。高风险高回报 |
-| **深海巨兽** | 终极 | 双漩风暴得分 ≥ 40 | 5个岛屿，1个漩涡，含大型垃圾，150秒。需要策略性推送 |
+### Team 2v2
+Four players split into two teams. Teammates can coordinate strategies, share power-up effects, and compete against the other team together.
 
 ---
 
-## ⚡ 道具系统说明
+## 🏆 Level System
 
-| 道具 | 图标 | 持续时间 | 效果 | 稀有度 |
-|------|------|----------|------|--------|
-| **加速** | ⚡ | 5秒 | 移动速度提升 50% | 普通 |
-| **护盾** | 🛡 | 8秒 | 免疫一次障碍物碰撞惩罚 | 普通 |
-| **磁铁** | 🧲 | 6秒 | 吸引附近的垃圾自动靠近 | 普通 |
-| **减速光环** | ❄ | 4秒 | 对范围内的对手施加减速 50% | 普通 |
-| **时间冻结** | ⏱ | 3秒 | 冻结所有其他对手的行动 | 稀有 (10%) |
-
-### 道具模式
-
-- **即时激活模式**: 拾取道具后立即生效
-- **背包模式**: 拾取的道具存入背包（最多3个），玩家手动选择使用，有2秒使用冷却
+| Level | Difficulty | Unlock Condition | Features |
+|-------|------------|------------------|----------|
+| **Beginner Bay** | Easy | Default | 2 islands, 1 vortex, 6 initial trash, 120s, no power-ups. Great for new players. |
+| **Blue Cycle** | Medium | Clear Beginner Bay | 4 islands, 1 vortex, 6 initial trash, 100s, power-ups enabled. Classic arena. |
+| **Maze Islands** | Hard | Score ≥ 20 on Blue Cycle | 6 islands forming maze channels, 1 vortex, 9 initial trash, 120s. Navigation challenge. |
+| **Double Vortex** | Expert | Score ≥ 30 on Maze Islands | 4 islands, **2 vortexes** in dangerous waters, 9 initial trash, 100s. High risk, high reward. |
+| **Deep Sea Giant** | Ultimate | Score ≥ 40 on Double Vortex | 5 islands, 1 vortex, includes large trash items, 150s. Requires strategic pushing. |
 
 ---
 
-## 👆 交互方式
+## ⚡ Power-up System
 
-### 1. 网页摇杆控制
-在手机或电脑浏览器打开玩家端，使用虚拟摇杆操控小车。支持左右油门差分控制，操作流畅。
+| Power-up | Icon | Duration | Effect | Rarity |
+|----------|------|----------|--------|--------|
+| **Speed Boost** | ⚡ | 5s | Movement speed +50% | Common |
+| **Shield** | 🛡 | 8s | Immune to one obstacle collision penalty | Common |
+| **Magnet** | 🧲 | 6s | Attracts nearby trash automatically | Common |
+| **Slow Aura** | ❄ | 4s | Slows opponents in range by 50% | Common |
+| **Time Freeze** | ⏱ | 3s | Freezes all other opponents | Rare (10%) |
 
-### 2. 手势控制
-需要摄像头支持。使用 MediaPipe Hands 在浏览器端实时识别手势：
+### Power-up Modes
 
-| 手势 | 动作 |
-|------|------|
-| 👊 握拳 | 前进 |
-| ✋ 张开手掌 | 停止/后退 |
-| 👈 手掌左倾 | 左转 |
-| 👉 手掌右倾 | 右转 |
-| ✌️ 剪刀手 | 使用道具1 |
-| 🤟 三指 | 使用道具2 |
-| 👍 点赞 | 加速 |
+- **Instant Activation**: Power-ups activate immediately when picked up
+- **Inventory Mode**: Collected power-ups are stored in inventory (max 3), player manually activates them with a 2-second cooldown
 
-### 3. 语音控制
-需要麦克风支持。使用 Web Speech API 识别中文语音指令：
+---
 
-- "前进" / "冲"
-- "后退" / "停"
-- "左转" / "向左"
-- "右转" / "向右"
-- "使用道具" / "放技能"
+## 👆 Control Methods
+
+### 1. Web Joystick
+Open the player page on your phone or computer browser. Use the virtual joystick to control the car. Supports differential throttle for smooth maneuvering.
+
+### 2. Gesture Control
+Requires a camera. Uses MediaPipe Hands for real-time gesture recognition in the browser:
+
+| Gesture | Action |
+|---------|--------|
+| 👊 Fist | Forward |
+| ✋ Open Palm | Stop / Reverse |
+| 👈 Palm Tilt Left | Turn Left |
+| 👉 Palm Tilt Right | Turn Right |
+| ✌️ Peace Sign | Use Power-up 1 |
+| 🤟 Three Fingers | Use Power-up 2 |
+| 👍 Thumbs Up | Boost |
+
+### 3. Voice Control
+Requires a microphone. Uses Web Speech API for voice command recognition:
+
+- "forward" / "go"
+- "back" / "stop"
+- "left" / "turn left"
+- "right" / "turn right"
+- "use powerup" / "activate"
 
 ### 4. Android App
-兼容原 ocean-clean-swarm 项目的 Android 客户端，通过 WebSocket 连接控制。
+Compatible with the Android client from the original ocean-clean-swarm project, connected via WebSocket.
 
 ---
 
-## ⚙️ 配置说明
+## ⚙️ Configuration
 
-### 主要配置文件
+### Main Config Files
 
-| 文件 | 说明 |
-|------|------|
-| `config/arena.yaml` | 主配置文件（实机运行） |
-| `config/arena.mock.local.yaml` | Mock 模式配置（无硬件运行） |
-| `config/maps/blue_cycle.json` | 地图定义（蓝色循环场地） |
-| `config/surveys/*.json` | 场地勘测数据（实机标定用） |
+| File | Description |
+|------|-------------|
+| `config/arena.yaml` | Main config (for real hardware) |
+| `config/arena.mock.local.yaml` | Mock mode config (hardware-free) |
+| `config/maps/blue_cycle.json` | Map definition (Blue Cycle arena) |
+| `config/surveys/*.json` | Field survey data (for real-world calibration) |
 
-### 常用配置项
+### Common Config Options
 
 ```yaml
-# 网络配置
+# Network settings
 network:
-  ws_port: 8765          # WebSocket 端口
-  web_port: 8080         # HTTP 网页端口
-  wifi_ssid: "OpenNet-2.4G"  # WiFi 名称
+  ws_port: 8765          # WebSocket port
+  web_port: 8080         # HTTP web port
+  wifi_ssid: "OpenNet-2.4G"  # WiFi SSID
 
-# 相机配置
+# Camera settings
 camera:
   backend: "mock"        # auto / orbbec / opencv / mock
   width: 1280
   height: 720
   fps: 30
-  detection_noise: false # 检测噪声模拟
+  detection_noise: false # Detection noise simulation
 
-# 游戏配置
+# Game settings
 game:
   default_mode: "open"   # open / 2p2ai / 3p1ai / 4p0ai
-  duration_s: 100.0      # 比赛时长（秒）
+  duration_s: 100.0      # Match duration (seconds)
   game_mode: "classic"   # classic / timed_challenge / endless / survival / team_2v2
 
-# 道具系统
+# Power-up system
 powerups:
   enabled: true
-  max_powerups: 3        # 场上最大道具数
-  inventory_mode: false  # 是否开启背包模式
-  max_inventory_size: 3  # 背包容量
+  max_powerups: 3        # Max power-ups on field
+  inventory_mode: false  # Inventory mode toggle
+  max_inventory_size: 3  # Inventory capacity
 
-# 关卡系统
+# Level system
 levels:
   enabled: true
   current_level_id: "beginner_bay"
 ```
 
-### 功能开关
+### Feature Toggles
 
-- **开启/关闭道具系统**: `powerups.enabled: true/false`
-- **开启/关闭关卡系统**: `levels.enabled: true/false`
-- **切换道具模式**: `powerups.inventory_mode: true/false`
-- **开启检测噪声**: `camera.detection_noise: true`
+- **Power-ups on/off**: `powerups.enabled: true/false`
+- **Level system on/off**: `levels.enabled: true/false`
+- **Power-up mode**: `powerups.inventory_mode: true/false`
+- **Detection noise**: `camera.detection_noise: true`
 
 ---
 
-## 🛠️ 开发相关
+## 🛠️ Development
 
-### 运行测试
+### Running Tests
 
 ```bash
-# 运行所有测试
+# Run all tests
 uv run pytest
 
-# 运行指定测试文件
+# Run a specific test file
 uv run pytest tests/test_powerups.py
 
-# 显示详细输出
+# Verbose output
 uv run pytest -v
 
-# 运行异步测试（pytest-asyncio 已配置）
+# Run async tests (pytest-asyncio is configured)
 uv run pytest tests/test_e2e_hub.py
 ```
 
-### 项目结构
+### Project Structure
 
 ```
 ocean-swarm-evolution/
 ├── src/
 │   └── ose/
-│       ├── main.py              # 程序入口
-│       ├── config.py            # 配置加载与定义
-│       ├── protocol.py          # 通信协议定义
-│       ├── edge_agent.py        # 边缘设备代理
-│       ├── openwrt_config.py    # OpenWrt 配置同步
-│       ├── game/                # 游戏核心模块
-│       │   ├── engine.py        # 游戏引擎
-│       │   ├── powerups.py      # 道具系统
-│       │   ├── levels.py        # 关卡系统
-│       │   ├── dynamic_obstacles.py  # 动态障碍物
-│       │   └── ai_bot.py        # AI 机器人
-│       ├── hub/                 # 通信枢纽
-│       │   ├── ws_server.py     # WebSocket 服务器
-│       │   ├── fleet_manager.py # 车队管理
-│       │   ├── arm_bridge.py    # 机械臂桥接
-│       │   └── dog_bridge.py    # 机器狗桥接
-│       ├── vision/              # 视觉处理
-│       │   ├── camera.py        # 相机采集
-│       │   ├── marker_tracker.py # ArUco 标记跟踪
-│       │   ├── tracker.py       # SORT 多目标跟踪
-│       │   └── field_detector.py # 场地检测
-│       └── web/                 # Web 服务
-│           ├── dashboard.py     # 大屏/裁判端
-│           ├── monitor.py       # 监控管理后台
-│           ├── lan_guard.py     # 局域网安全防护
-│           ├── qr.py            # 二维码生成
-│           └── static/          # 前端静态资源
+│       ├── main.py              # Entry point
+│       ├── config.py            # Config loading & definitions
+│       ├── protocol.py          # Communication protocol
+│       ├── edge_agent.py        # Edge device agent
+│       ├── openwrt_config.py    # OpenWrt config sync
+│       ├── game/                # Game core modules
+│       │   ├── engine.py        # Game engine
+│       │   ├── powerups.py      # Power-up system
+│       │   ├── levels.py        # Level system
+│       │   ├── dynamic_obstacles.py  # Dynamic obstacles
+│       │   └── ai_bot.py        # AI bot
+│       ├── hub/                 # Communication hub
+│       │   ├── ws_server.py     # WebSocket server
+│       │   ├── fleet_manager.py # Fleet manager
+│       │   ├── arm_bridge.py    # Arm bridge
+│       │   └── dog_bridge.py    # Dog bridge
+│       ├── vision/              # Vision processing
+│       │   ├── camera.py        # Camera capture
+│       │   ├── marker_tracker.py # ArUco marker tracker
+│       │   ├── tracker.py       # SORT multi-object tracker
+│       │   └── field_detector.py # Field detector
+│       └── web/                 # Web server
+│           ├── dashboard.py     # Dashboard / referee view
+│           ├── monitor.py       # Monitor / admin panel
+│           ├── lan_guard.py     # LAN security guard
+│           ├── qr.py            # QR code generation
+│           └── static/          # Frontend static assets
 │               ├── dashboard.html
 │               ├── play.html
 │               ├── monitor.html
 │               └── gesture_controller.js
-├── tests/                       # 测试用例
-├── config/                      # 配置文件
+├── tests/                       # Test cases
+├── config/                      # Config files
 │   ├── arena.yaml
 │   ├── arena.mock.local.yaml
 │   ├── maps/
 │   └── surveys/
-├── pyproject.toml               # 项目配置
-└── uv.lock                      # 依赖锁定
+├── pyproject.toml               # Project config
+└── uv.lock                      # Dependency lockfile
 ```
 
-### 扩展指南
+### Extension Guide
 
-#### 添加新道具
+#### Adding a New Power-up
 
-1. 在 `src/ose/game/powerups.py` 的 `PowerupType` 枚举中添加新类型
-2. 在 `POWERUP_CONFIGS` 中添加配置（持续时间、颜色、图标等）
-3. 在 `PowerupManager` 中实现道具效果逻辑
-4. 在 `to_dict()` 方法中添加序列化
+1. Add the new type to `PowerupType` enum in `src/ose/game/powerups.py`
+2. Add configuration in `POWERUP_CONFIGS` (duration, color, icon, etc.)
+3. Implement the power-up effect logic in `PowerupManager`
+4. Add serialization in the `to_dict()` method
 
 ```python
 class PowerupType(str, Enum):
@@ -354,20 +355,20 @@ POWERUP_CONFIGS[PowerupType.NEW_POWERUP] = {
     "duration": 5.0,
     "color": "#ff0000",
     "icon": "🌟",
-    "name": "新道具",
+    "name": "New Power-up",
 }
 ```
 
-#### 添加新关卡
+#### Adding a New Level
 
-在 `src/ose/game/levels.py` 的 `_default_levels()` 函数中添加新的 `LevelConfig`：
+Add a new `LevelConfig` in the `_default_levels()` function in `src/ose/game/levels.py`:
 
 ```python
 LevelConfig(
     level_id="new_level",
-    name="新关卡名称",
+    name="New Level Name",
     difficulty=DifficultyLevel.HARD,
-    description="关卡描述",
+    description="Level description",
     island_count=5,
     whirlpool_count=2,
     initial_trash_per_type=3,
@@ -384,25 +385,25 @@ LevelConfig(
 ),
 ```
 
-#### 添加新游戏模式
+#### Adding a New Game Mode
 
-1. 在 `src/ose/config.py` 的 `GameMode` 枚举中添加新模式
-2. 在 `GAME_MODE_LABELS` 中添加中文标签
-3. 在 `src/ose/game/engine.py` 中实现模式的特殊规则
-
----
-
-## 🙏 致谢
-
-- **原项目作者**: [LiWeny16](https://github.com/LiWeny16) - 感谢 [ocean-clean-swarm](https://github.com/LiWeny16/ocean-clean-swarm) 项目奠定的坚实基础
-- **地瓜DDC黑客松** - 提供了创意迸发的舞台，原项目荣获三等奖
-- 所有为海洋环保事业贡献力量的开发者和玩家们
+1. Add the new mode to the `GameMode` enum in `src/ose/config.py`
+2. Add the label in `GAME_MODE_LABELS`
+3. Implement mode-specific rules in `src/ose/game/engine.py`
 
 ---
 
-## 📄 许可证
+## 🙏 Acknowledgments
 
-基于原项目许可证进行二次开发。
+- **Original Author**: [LiWeny16](https://github.com/LiWeny16) — Thanks to the [ocean-clean-swarm](https://github.com/LiWeny16/ocean-clean-swarm) project for laying such a solid foundation
+- **DDC Hackathon** — For providing the creative stage where the original project won 3rd prize
+- All developers and players contributing to ocean environmental protection
+
+---
+
+## 📄 License
+
+Forked and extended under the license of the original project.
 
 ---
 
