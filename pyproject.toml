@@ -41,3 +41,9 @@ testpaths = ["tests"]
 
 [tool.uv.extra-build-dependencies]
 ocean-swarm-evolution = ["hatchling", "editables"]
+
+[dependency-groups]
+dev = [
+    "opencv-python>=4.11.0.86",
+    "ultralytics>=8.4.238",
+]

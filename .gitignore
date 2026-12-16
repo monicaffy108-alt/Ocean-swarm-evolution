@@ -186,3 +186,5 @@ node_modules/
 
 # uv
 .uv/
+yolov8n.pt
+bus.jpg
